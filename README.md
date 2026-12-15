@@ -12,3 +12,7 @@ It also have a fallback backup to call [https://de.wiktionary.org/ API](https://
 
 Currently support translation from Indonesia -> Deutsche.\
 Planning to add English -> Deutsche in the future.
+
+# About Me
+
+[https://maheswara.tech/](https://maheswara.tech)

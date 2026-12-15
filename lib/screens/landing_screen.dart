@@ -15,6 +15,7 @@ class LandingScreen extends StatelessWidget {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         body: _buildContent(context),
+        bottomNavigationBar: _buildVersionText(),
       ),
     );
   }
@@ -235,7 +236,7 @@ class LandingScreen extends StatelessWidget {
                   color: CettaColors.primary,
                 ),
                 children: [
-                  _buildTableHeaderCell('Kasus'),
+                  _buildTableHeaderCell(''),
                   _buildTableHeaderCell('Singular'),
                   _buildTableHeaderCell('Plural'),
                 ],
@@ -297,5 +298,24 @@ class LandingScreen extends StatelessWidget {
   }) {
     final phrase = '${article.trim()} ${word.trim()}'.trim();
     return () => controller.speakGerman(phrase);
+  }
+
+  Widget _buildVersionText() {
+    return Obx(() {
+      if (controller.appVersion.value.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12, top: 4),
+        child: Text(
+          controller.appVersion.value,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 12,
+            color: CettaColors.textPrimary.withValues(alpha: 0.5),
+          ),
+        ),
+      );
+    });
   }
 }

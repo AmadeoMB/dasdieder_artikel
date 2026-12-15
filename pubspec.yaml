@@ -12,6 +12,7 @@ dependencies:
   
   get: ^4.7.3
   flutter_tts: ^4.0.0
+  package_info_plus: ^8.0.0
 
 dev_dependencies:
   flutter_test:

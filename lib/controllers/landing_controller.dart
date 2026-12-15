@@ -3,6 +3,7 @@ import 'package:dasdieder_artikel/theme/cetta_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:get/get.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 class LandingController extends GetxController {
   final TextEditingController textController = TextEditingController();
@@ -10,6 +11,7 @@ class LandingController extends GetxController {
   final RxString resultText = ''.obs;
   final Rxn<GermanWordEntry> currentEntry = Rxn<GermanWordEntry>();
   final RxBool isLoading = false.obs;
+  final RxString appVersion = ''.obs;
 
   final GetConnect _client = GetConnect(timeout: const Duration(seconds: 6));
   final FlutterTts _flutterTts = FlutterTts();
@@ -24,6 +26,12 @@ class LandingController extends GetxController {
   void onInit() {
     super.onInit();
     _initTts();
+    _loadAppVersion();
+  }
+
+  Future<void> _loadAppVersion() async {
+    final info = await PackageInfo.fromPlatform();
+    appVersion.value = '${info.version}(${info.buildNumber})';
   }
 
   Future<void> _initTts() async {

@@ -6,7 +6,7 @@ DasDieDer Artikel shows the artikel of a noun based on its singular and plural f
 # How it works?
 
 DasDieDer Artikel collects all nouns and their artikel from [https://de.wiktionary.org/](https://de.wiktionary.org/) and put them in the german_dictionary.dart for later use when user prompt their noun search.\
-It also have a fallback backup to call [https://de.wiktionary.org/ API](https://de.wiktionary.org/) to search the noun user's prompted, in case it isn't listed in german_dictionary.dart.
+It also have a fallback backup to call [https://de.wiktionary.org/](https://de.wiktionary.org/) to search the noun user's prompted, in case it isn't listed in german_dictionary.dart.
 
 # Translation
 

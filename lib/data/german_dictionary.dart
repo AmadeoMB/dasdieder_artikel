@@ -1,0 +1,563 @@
+class DeclensionRow {
+  final String kasus;
+  final String singular;
+  final String plural;
+
+  const DeclensionRow({
+    required this.kasus,
+    required this.singular,
+    required this.plural,
+  });
+}
+
+class GermanWordEntry {
+  final String article;
+  final String word;
+  final String? plural;
+  final String? genitiveSingular;
+  final bool isWeakMasculine;
+
+  const GermanWordEntry({
+    required this.article,
+    required this.word,
+    this.plural,
+    this.genitiveSingular,
+    this.isWeakMasculine = false,
+  });
+
+  String get formatted => '$article $word';
+
+  String resolveMatchedForm(String queryNoun, {String? rawWithArticle}) {
+    final rows = declensionRows;
+    final rawLower = rawWithArticle?.trim().toLowerCase();
+
+    if (rawLower != null) {
+      for (final row in rows) {
+        if (row.singular.toLowerCase() == rawLower) return row.singular;
+      }
+      for (final row in rows) {
+        if (row.plural != '-' && row.plural.toLowerCase() == rawLower) {
+          return row.plural;
+        }
+      }
+    }
+
+    final target = queryNoun.trim().toLowerCase();
+    for (final row in rows) {
+      if (_extractNoun(row.singular).toLowerCase() == target) {
+        return row.singular;
+      }
+    }
+    for (final row in rows) {
+      if (row.plural == '-') continue;
+      if (_extractNoun(row.plural).toLowerCase() == target) {
+        return row.plural;
+      }
+    }
+
+    return formatted;
+  }
+
+  String _extractNoun(String form) {
+    final parts = form.split(' ');
+    return parts.length > 1 ? parts.sublist(1).join(' ') : form;
+  }
+
+  List<DeclensionRow> get declensionRows {
+    final artLower = article.toLowerCase();
+
+    final String nomArtSg;
+    final String genArtSg;
+    final String datArtSg;
+    final String akkArtSg;
+
+    switch (artLower) {
+      case 'der':
+        nomArtSg = 'der';
+        genArtSg = 'des';
+        datArtSg = 'dem';
+        akkArtSg = 'den';
+        break;
+      case 'die':
+        nomArtSg = 'die';
+        genArtSg = 'der';
+        datArtSg = 'der';
+        akkArtSg = 'die';
+        break;
+      case 'das':
+      default:
+        nomArtSg = 'das';
+        genArtSg = 'des';
+        datArtSg = 'dem';
+        akkArtSg = 'das';
+        break;
+    }
+
+    final nomWordSg = word;
+    final genWordSg = _resolveGenitiveSingular(artLower);
+    final datWordSg = _resolveDativeSingular();
+    final akkWordSg = _resolveAccusativeSingular();
+
+    final hasPlural = plural != null && plural!.trim().isNotEmpty;
+    final pluralBase = hasPlural ? plural!.trim() : '';
+    final datPlural = hasPlural ? _resolveDativePlural(pluralBase) : '';
+
+    return [
+      DeclensionRow(
+        kasus: 'Nominativ',
+        singular: '$nomArtSg $nomWordSg',
+        plural: hasPlural ? 'die $pluralBase' : '-',
+      ),
+      DeclensionRow(
+        kasus: 'Genitiv',
+        singular: '$genArtSg $genWordSg',
+        plural: hasPlural ? 'der $pluralBase' : '-',
+      ),
+      DeclensionRow(
+        kasus: 'Dativ',
+        singular: '$datArtSg $datWordSg',
+        plural: hasPlural ? 'den $datPlural' : '-',
+      ),
+      DeclensionRow(
+        kasus: 'Akkusativ',
+        singular: '$akkArtSg $akkWordSg',
+        plural: hasPlural ? 'die $pluralBase' : '-',
+      ),
+    ];
+  }
+
+  String _resolveGenitiveSingular(String artLower) {
+    if (genitiveSingular != null && genitiveSingular!.isNotEmpty) {
+      return genitiveSingular!;
+    }
+    if (artLower == 'die') return word;
+    if (isWeakMasculine) return _appendWeakEnding(word);
+
+    final lower = word.toLowerCase();
+    if (lower.endsWith('s') ||
+        lower.endsWith('ß') ||
+        lower.endsWith('x') ||
+        lower.endsWith('z') ||
+        lower.endsWith('sch')) {
+      return '${word}es';
+    }
+    return '${word}s';
+  }
+
+  String _resolveDativeSingular() {
+    if (isWeakMasculine) return _appendWeakEnding(word);
+    if (word.toLowerCase() == 'herz') return '${word}en';
+    return word;
+  }
+
+  String _resolveAccusativeSingular() {
+    if (isWeakMasculine) return _appendWeakEnding(word);
+    return word;
+  }
+
+  String _appendWeakEnding(String noun) {
+    return noun.toLowerCase().endsWith('e') ? '${noun}n' : '${noun}en';
+  }
+
+  String _resolveDativePlural(String pluralWord) {
+    final lower = pluralWord.toLowerCase();
+    if (lower.endsWith('n') || lower.endsWith('s')) {
+      return pluralWord;
+    }
+    return '${pluralWord}n';
+  }
+}
+
+class GermanDictionary {
+  static GermanWordEntry? findGermanNoun(String normalized) {
+    final direct = germanNouns[normalized];
+    if (direct != null) return direct;
+
+    for (final entry in germanNouns.values) {
+      if (entry.plural?.toLowerCase() == normalized) {
+        return entry;
+      }
+      for (final row in entry.declensionRows) {
+        final sgNoun = row.singular.split(' ').skip(1).join(' ').toLowerCase();
+        if (sgNoun == normalized) return entry;
+
+        if (row.plural != '-') {
+          final plNoun = row.plural.split(' ').skip(1).join(' ').toLowerCase();
+          if (plNoun == normalized) return entry;
+        }
+      }
+    }
+    return null;
+  }
+
+  static GermanWordEntry? findIndonesianNoun(String normalized) {
+    final directKey = indonesianToGerman[normalized];
+    if (directKey != null) return germanNouns[directKey];
+
+    final parts = normalized.split('-');
+    if (parts.length == 2 && parts[0] == parts[1]) {
+      final baseKey = indonesianToGerman[parts[0]];
+      if (baseKey != null) return germanNouns[baseKey];
+    }
+    return null;
+  }
+
+  static const Map<String, GermanWordEntry> germanNouns = {
+    'haus': GermanWordEntry(
+      article: 'das',
+      word: 'Haus',
+      plural: 'Häuser',
+      genitiveSingular: 'Hauses',
+    ),
+    'tisch': GermanWordEntry(
+      article: 'der',
+      word: 'Tisch',
+      plural: 'Tische',
+      genitiveSingular: 'Tisches',
+    ),
+    'stuhl': GermanWordEntry(
+      article: 'der',
+      word: 'Stuhl',
+      plural: 'Stühle',
+      genitiveSingular: 'Stuhls',
+    ),
+    'buch': GermanWordEntry(
+      article: 'das',
+      word: 'Buch',
+      plural: 'Bücher',
+      genitiveSingular: 'Buches',
+    ),
+    'tür': GermanWordEntry(article: 'die', word: 'Tür', plural: 'Türen'),
+    'fenster': GermanWordEntry(
+      article: 'das',
+      word: 'Fenster',
+      plural: 'Fenster',
+    ),
+    'zimmer': GermanWordEntry(
+      article: 'das',
+      word: 'Zimmer',
+      plural: 'Zimmer',
+    ),
+    'küche': GermanWordEntry(article: 'die', word: 'Küche', plural: 'Küchen'),
+    'bett': GermanWordEntry(
+      article: 'das',
+      word: 'Bett',
+      plural: 'Betten',
+      genitiveSingular: 'Bettes',
+    ),
+    'lampe': GermanWordEntry(article: 'die', word: 'Lampe', plural: 'Lampen'),
+    'auto': GermanWordEntry(article: 'das', word: 'Auto', plural: 'Autos'),
+    'fahrrad': GermanWordEntry(
+      article: 'das',
+      word: 'Fahrrad',
+      plural: 'Fahrräder',
+    ),
+    'zug': GermanWordEntry(article: 'der', word: 'Zug', plural: 'Züge'),
+    'bus': GermanWordEntry(article: 'der', word: 'Bus', plural: 'Busse'),
+    'flugzeug': GermanWordEntry(
+      article: 'das',
+      word: 'Flugzeug',
+      plural: 'Flugzeuge',
+    ),
+    'straße': GermanWordEntry(
+      article: 'die',
+      word: 'Straße',
+      plural: 'Straßen',
+    ),
+    'stadt': GermanWordEntry(article: 'die', word: 'Stadt', plural: 'Städte'),
+    'dorf': GermanWordEntry(article: 'das', word: 'Dorf', plural: 'Dörfer'),
+    'land': GermanWordEntry(article: 'das', word: 'Land', plural: 'Länder'),
+    'schule': GermanWordEntry(
+      article: 'die',
+      word: 'Schule',
+      plural: 'Schulen',
+    ),
+    'universität': GermanWordEntry(
+      article: 'die',
+      word: 'Universität',
+      plural: 'Universitäten',
+    ),
+    'lehrer': GermanWordEntry(
+      article: 'der',
+      word: 'Lehrer',
+      plural: 'Lehrer',
+    ),
+    'lehrerin': GermanWordEntry(
+      article: 'die',
+      word: 'Lehrerin',
+      plural: 'Lehrerinnen',
+    ),
+    'schüler': GermanWordEntry(
+      article: 'der',
+      word: 'Schüler',
+      plural: 'Schüler',
+    ),
+    'student': GermanWordEntry(
+      article: 'der',
+      word: 'Student',
+      plural: 'Studenten',
+      isWeakMasculine: true,
+    ),
+    'mann': GermanWordEntry(
+      article: 'der',
+      word: 'Mann',
+      plural: 'Männer',
+      genitiveSingular: 'Mannes',
+    ),
+    'frau': GermanWordEntry(article: 'die', word: 'Frau', plural: 'Frauen'),
+    'kind': GermanWordEntry(
+      article: 'das',
+      word: 'Kind',
+      plural: 'Kinder',
+      genitiveSingular: 'Kindes',
+    ),
+    'junge': GermanWordEntry(
+      article: 'der',
+      word: 'Junge',
+      plural: 'Jungen',
+      isWeakMasculine: true,
+    ),
+    'mädchen': GermanWordEntry(
+      article: 'das',
+      word: 'Mädchen',
+      plural: 'Mädchen',
+    ),
+    'vater': GermanWordEntry(article: 'der', word: 'Vater', plural: 'Väter'),
+    'mutter': GermanWordEntry(
+      article: 'die',
+      word: 'Mutter',
+      plural: 'Mütter',
+    ),
+    'bruder': GermanWordEntry(
+      article: 'der',
+      word: 'Bruder',
+      plural: 'Brüder',
+    ),
+    'schwester': GermanWordEntry(
+      article: 'die',
+      word: 'Schwester',
+      plural: 'Schwestern',
+    ),
+    'freund': GermanWordEntry(
+      article: 'der',
+      word: 'Freund',
+      plural: 'Freunde',
+    ),
+    'freundin': GermanWordEntry(
+      article: 'die',
+      word: 'Freundin',
+      plural: 'Freundinnen',
+    ),
+    'familie': GermanWordEntry(
+      article: 'die',
+      word: 'Familie',
+      plural: 'Familien',
+    ),
+    'hund': GermanWordEntry(article: 'der', word: 'Hund', plural: 'Hunde'),
+    'katze': GermanWordEntry(article: 'die', word: 'Katze', plural: 'Katzen'),
+    'vogel': GermanWordEntry(article: 'der', word: 'Vogel', plural: 'Vögel'),
+    'fisch': GermanWordEntry(article: 'der', word: 'Fisch', plural: 'Fische'),
+    'pferd': GermanWordEntry(article: 'das', word: 'Pferd', plural: 'Pferde'),
+    'apfel': GermanWordEntry(article: 'der', word: 'Apfel', plural: 'Äpfel'),
+    'banane': GermanWordEntry(
+      article: 'die',
+      word: 'Banane',
+      plural: 'Bananen',
+    ),
+    'brot': GermanWordEntry(article: 'das', word: 'Brot', plural: 'Brote'),
+    'wasser': GermanWordEntry(
+      article: 'das',
+      word: 'Wasser',
+      plural: 'Wässer',
+    ),
+    'kaffee': GermanWordEntry(
+      article: 'der',
+      word: 'Kaffee',
+      plural: 'Kaffees',
+    ),
+    'tee': GermanWordEntry(article: 'der', word: 'Tee', plural: 'Tees'),
+    'milch': GermanWordEntry(article: 'die', word: 'Milch'),
+    'käse': GermanWordEntry(article: 'der', word: 'Käse', plural: 'Käse'),
+    'fleisch': GermanWordEntry(article: 'das', word: 'Fleisch'),
+    'reis': GermanWordEntry(article: 'der', word: 'Reis'),
+    'ei': GermanWordEntry(article: 'das', word: 'Ei', plural: 'Eier'),
+    'zucker': GermanWordEntry(article: 'der', word: 'Zucker'),
+    'salz': GermanWordEntry(article: 'das', word: 'Salz', plural: 'Salze'),
+    'sonne': GermanWordEntry(article: 'die', word: 'Sonne', plural: 'Sonnen'),
+    'mond': GermanWordEntry(article: 'der', word: 'Mond', plural: 'Monde'),
+    'stern': GermanWordEntry(article: 'der', word: 'Stern', plural: 'Sterne'),
+    'himmel': GermanWordEntry(
+      article: 'der',
+      word: 'Himmel',
+      plural: 'Himmel',
+    ),
+    'baum': GermanWordEntry(article: 'der', word: 'Baum', plural: 'Bäume'),
+    'blume': GermanWordEntry(article: 'die', word: 'Blume', plural: 'Blumen'),
+    'berg': GermanWordEntry(article: 'der', word: 'Berg', plural: 'Berge'),
+    'meer': GermanWordEntry(article: 'das', word: 'Meer', plural: 'Meere'),
+    'fluss': GermanWordEntry(
+      article: 'der',
+      word: 'Fluss',
+      plural: 'Flüsse',
+    ),
+    'regen': GermanWordEntry(article: 'der', word: 'Regen', plural: 'Regen'),
+    'wind': GermanWordEntry(article: 'der', word: 'Wind', plural: 'Winde'),
+    'tag': GermanWordEntry(article: 'der', word: 'Tag', plural: 'Tage'),
+    'nacht': GermanWordEntry(article: 'die', word: 'Nacht', plural: 'Nächte'),
+    'morgen': GermanWordEntry(
+      article: 'der',
+      word: 'Morgen',
+      plural: 'Morgen',
+    ),
+    'abend': GermanWordEntry(article: 'der', word: 'Abend', plural: 'Abende'),
+    'woche': GermanWordEntry(article: 'die', word: 'Woche', plural: 'Wochen'),
+    'monat': GermanWordEntry(article: 'der', word: 'Monat', plural: 'Monate'),
+    'jahr': GermanWordEntry(article: 'das', word: 'Jahr', plural: 'Jahre'),
+    'zeit': GermanWordEntry(article: 'die', word: 'Zeit', plural: 'Zeiten'),
+    'uhr': GermanWordEntry(article: 'die', word: 'Uhr', plural: 'Uhren'),
+    'handy': GermanWordEntry(article: 'das', word: 'Handy', plural: 'Handys'),
+    'computer': GermanWordEntry(
+      article: 'der',
+      word: 'Computer',
+      plural: 'Computer',
+    ),
+    'schlüssel': GermanWordEntry(
+      article: 'der',
+      word: 'Schlüssel',
+      plural: 'Schlüssel',
+    ),
+    'tasche': GermanWordEntry(
+      article: 'die',
+      word: 'Tasche',
+      plural: 'Taschen',
+    ),
+    'geld': GermanWordEntry(article: 'das', word: 'Geld', plural: 'Gelder'),
+    'arbeit': GermanWordEntry(
+      article: 'die',
+      word: 'Arbeit',
+      plural: 'Arbeiten',
+    ),
+    'musik': GermanWordEntry(article: 'die', word: 'Musik'),
+    'bild': GermanWordEntry(article: 'das', word: 'Bild', plural: 'Bilder'),
+    'wort': GermanWordEntry(article: 'das', word: 'Wort', plural: 'Wörter'),
+    'sprache': GermanWordEntry(
+      article: 'die',
+      word: 'Sprache',
+      plural: 'Sprachen',
+    ),
+    'kopf': GermanWordEntry(article: 'der', word: 'Kopf', plural: 'Köpfe'),
+    'hand': GermanWordEntry(article: 'die', word: 'Hand', plural: 'Hände'),
+    'auge': GermanWordEntry(article: 'das', word: 'Auge', plural: 'Augen'),
+    'herz': GermanWordEntry(
+      article: 'das',
+      word: 'Herz',
+      plural: 'Herzen',
+      genitiveSingular: 'Herzens',
+    ),
+    'artikel': GermanWordEntry(
+      article: 'der',
+      word: 'Artikel',
+      plural: 'Artikel',
+    ),
+  };
+
+  static const Map<String, String> indonesianToGerman = {
+    'rumah': 'haus',
+    'meja': 'tisch',
+    'kursi': 'stuhl',
+    'buku': 'buch',
+    'pintu': 'tür',
+    'jendela': 'fenster',
+    'kamar': 'zimmer',
+    'ruangan': 'zimmer',
+    'dapur': 'küche',
+    'kasur': 'bett',
+    'tempat tidur': 'bett',
+    'lampu': 'lampe',
+    'mobil': 'auto',
+    'sepeda': 'fahrrad',
+    'kereta': 'zug',
+    'bus': 'bus',
+    'pesawat': 'flugzeug',
+    'jalan': 'straße',
+    'kota': 'stadt',
+    'desa': 'dorf',
+    'negara': 'land',
+    'sekolah': 'schule',
+    'universitas': 'universität',
+    'guru': 'lehrer',
+    'murid': 'schüler',
+    'siswa': 'schüler',
+    'mahasiswa': 'student',
+    'pria': 'mann',
+    'laki-laki': 'mann',
+    'wanita': 'frau',
+    'perempuan': 'frau',
+    'anak': 'kind',
+    'anak laki-laki': 'junge',
+    'anak perempuan': 'mädchen',
+    'ayah': 'vater',
+    'bapak': 'vater',
+    'ibu': 'mutter',
+    'saudara laki-laki': 'bruder',
+    'saudara perempuan': 'schwester',
+    'teman': 'freund',
+    'keluarga': 'familie',
+    'anjing': 'hund',
+    'kucing': 'katze',
+    'burung': 'vogel',
+    'ikan': 'fisch',
+    'kuda': 'pferd',
+    'apel': 'apfel',
+    'pisang': 'banane',
+    'roti': 'brot',
+    'air': 'wasser',
+    'kopi': 'kaffee',
+    'teh': 'tee',
+    'susu': 'milch',
+    'keju': 'käse',
+    'daging': 'fleisch',
+    'nasi': 'reis',
+    'beras': 'reis',
+    'telur': 'ei',
+    'gula': 'zucker',
+    'garam': 'salz',
+    'matahari': 'sonne',
+    'bulan': 'mond',
+    'bintang': 'stern',
+    'langit': 'himmel',
+    'pohon': 'baum',
+    'bunga': 'blume',
+    'gunung': 'berg',
+    'laut': 'meer',
+    'sungai': 'fluss',
+    'hujan': 'regen',
+    'angin': 'wind',
+    'hari': 'tag',
+    'malam': 'nacht',
+    'pagi': 'morgen',
+    'sore': 'abend',
+    'minggu': 'woche',
+    'tahun': 'jahr',
+    'waktu': 'zeit',
+    'jam': 'uhr',
+    'ponsel': 'handy',
+    'hp': 'handy',
+    'komputer': 'computer',
+    'kunci': 'schlüssel',
+    'tas': 'tasche',
+    'uang': 'geld',
+    'pekerjaan': 'arbeit',
+    'kerja': 'arbeit',
+    'musik': 'musik',
+    'gambar': 'bild',
+    'kata': 'wort',
+    'bahasa': 'sprache',
+    'kepala': 'kopf',
+    'tangan': 'hand',
+    'mata': 'auge',
+    'hati': 'herz',
+    'jantung': 'herz',
+    'artikel': 'artikel',
+  };
+}

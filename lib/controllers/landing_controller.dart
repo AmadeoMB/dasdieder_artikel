@@ -64,6 +64,11 @@ class LandingController extends GetxController {
     Get.updateLocale(locales[index]);
   }
 
+  void selectDeclension(String value) {
+    if (value.isEmpty || value == '-') return;
+    resultText.value = value;
+  }
+
   Future<void> searchArticle() async {
     final rawInput = textController.text.trim();
 

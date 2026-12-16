@@ -220,44 +220,55 @@ class LandingScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
-          child: Table(
-            border: TableBorder.all(
-              color: CettaColors.border,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            columnWidths: const {
-              0: FlexColumnWidth(1.1),
-              1: FlexColumnWidth(1.4),
-              2: FlexColumnWidth(1.4),
-            },
-            children: [
-              TableRow(
-                decoration: const BoxDecoration(
-                  color: CettaColors.primary,
-                ),
-                children: [
-                  _buildTableHeaderCell(''),
-                  _buildTableHeaderCell('Singular'),
-                  _buildTableHeaderCell('Plural'),
-                ],
+          child: Material(
+            color: Colors.transparent,
+            child: Table(
+              border: TableBorder.all(
+                color: CettaColors.border,
+                borderRadius: BorderRadius.circular(12),
               ),
-              ...rows.asMap().entries.map((item) {
-                final isEven = item.key.isEven;
-                final row = item.value;
-                return TableRow(
-                  decoration: BoxDecoration(
-                    color: isEven
-                        ? Colors.white
-                        : CettaColors.background,
+              columnWidths: const {
+                0: FlexColumnWidth(1.1),
+                1: FlexColumnWidth(1.4),
+                2: FlexColumnWidth(1.4),
+              },
+              children: [
+                TableRow(
+                  decoration: const BoxDecoration(
+                    color: CettaColors.primary,
                   ),
                   children: [
-                    _buildTableCell(row.kasus, isBold: true),
-                    _buildTableCell(row.singular),
-                    _buildTableCell(row.plural),
+                    _buildTableHeaderCell(''),
+                    _buildTableHeaderCell('Singular'),
+                    _buildTableHeaderCell('Plural'),
                   ],
-                );
-              }),
-            ],
+                ),
+                ...rows.asMap().entries.map((item) {
+                  final isEven = item.key.isEven;
+                  final row = item.value;
+                  return TableRow(
+                    decoration: BoxDecoration(
+                      color: isEven
+                          ? Colors.white
+                          : CettaColors.background,
+                    ),
+                    children: [
+                      _buildTableCell(row.kasus, isBold: true),
+                      _buildTableCell(
+                        row.singular,
+                        onTap: () => controller.selectDeclension(row.singular),
+                      ),
+                      _buildTableCell(
+                        row.plural,
+                        onTap: row.plural == '-'
+                            ? null
+                            : () => controller.selectDeclension(row.plural),
+                      ),
+                    ],
+                  );
+                }),
+              ],
+            ),
           ),
         ),
       );
@@ -278,8 +289,12 @@ class LandingScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTableCell(String text, {bool isBold = false}) {
-    return Padding(
+  Widget _buildTableCell(
+    String text, {
+    bool isBold = false,
+    VoidCallback? onTap,
+  }) {
+    final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Text(
         text,
@@ -289,6 +304,15 @@ class LandingScreen extends StatelessWidget {
           color: CettaColors.textPrimary,
         ),
       ),
+    );
+
+    if (onTap == null) {
+      return content;
+    }
+
+    return InkWell(
+      onTap: onTap,
+      child: content,
     );
   }
 

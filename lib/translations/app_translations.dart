@@ -19,5 +19,13 @@ class AppTranslations extends Translations {
           'error_invalid': 'Masukkan kata yang valid (bukan huruf acak).',
           'error_not_found': 'Kata tidak ditemukan di kamus.',
         },
+        'en_US': {
+          'landing_title': 'Articles in German',
+          'search_hint': 'Enter a noun...',
+          'error_title': 'Error',
+          'error_empty': 'Please enter a word.',
+          'error_invalid': 'Please enter a valid word.',
+          'error_not_found': 'Word not found in dictionary.',
+        },
       };
 }

@@ -142,7 +142,7 @@ class LandingScreen extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         const SizedBox(height: 16),
-        _buildTab(),
+        _buildDropdown(),
         _buildTextField(),
         const SizedBox(height: 16),
         _buildTable(),
@@ -150,41 +150,36 @@ class LandingScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTab() {
-    return Obx(
-      () => Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: List.generate(controller.tabs.length, (index) {
-          final isSelected = controller.selectedTabIndex.value == index;
-          return InkWell(
-            onTap: () => controller.selectTab(index),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: isSelected
-                        ? CettaColors.secondary
-                        : Colors.transparent,
-                    width: 2.5,
-                  ),
-                ),
-              ),
-              child: Text(
-                controller.tabs[index],
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                  color: isSelected
-                      ? CettaColors.textPrimary
-                      : CettaColors.textPrimary.withValues(alpha: 0.5),
-                ),
-              ),
-            ),
-          );
-        }),
+  Widget _buildDropdown() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Obx(
+        () => DropdownButton<int>(
+          value: controller.selectedTabIndex.value,
+          isExpanded: false,
+          dropdownColor: Colors.white,
+          iconEnabledColor: CettaColors.secondary,
+          underline: Container(
+            height: 2,
+            color: CettaColors.secondary,
+          ),
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: CettaColors.textPrimary,
+          ),
+          items: List.generate(controller.tabs.length, (index) {
+            return DropdownMenuItem<int>(
+              value: index,
+              child: Text(controller.tabs[index]),
+            );
+          }),
+          onChanged: (index) {
+            if (index != null) {
+              controller.selectTab(index);
+            }
+          },
+        ),
       ),
     );
   }

@@ -16,10 +16,12 @@ class LandingController extends GetxController {
   final GetConnect _client = GetConnect(timeout: const Duration(seconds: 6));
   final FlutterTts _flutterTts = FlutterTts();
 
-  final List<String> tabs = const ['Deutsch', 'Indonesisch'];
+  final List<String> tabs = const ['Deutsche', 'Indonesisch', 'Englisch'];
+  final List<String> langCodes = const ['de', 'id', 'en'];
   final List<Locale> locales = const [
     Locale('de', 'DE'),
     Locale('id', 'ID'),
+    Locale('en', 'US'),
   ];
 
   @override
@@ -55,13 +57,26 @@ class LandingController extends GetxController {
     super.onClose();
   }
 
-  void selectTab(int index) {
+  Future<void> selectTab(int index) async {
     if (selectedTabIndex.value == index) return;
+    final previousIndex = selectedTabIndex.value;
     selectedTabIndex.value = index;
-    textController.clear();
-    resultText.value = '';
-    currentEntry.value = null;
     Get.updateLocale(locales[index]);
+
+    final rawInput = textController.text.trim();
+    if (rawInput.isEmpty) return;
+
+    final translated = await _translateInputOnSwitch(
+      rawInput: rawInput,
+      fromIndex: previousIndex,
+      toIndex: index,
+    );
+    if (translated != null && translated.isNotEmpty) {
+      textController.text = translated;
+      textController.selection = TextSelection.collapsed(
+        offset: translated.length,
+      );
+    }
   }
 
   void selectDeclension(String value) {
@@ -100,8 +115,12 @@ class LandingController extends GetxController {
     try {
       String germanWord = normalized;
 
-      if (selectedTabIndex.value == 1) {
-        final translated = await _translateIndonesianToGerman(rawInput);
+      if (selectedTabIndex.value != 0) {
+        final translated = await _translateText(
+          rawInput,
+          fromLang: langCodes[selectedTabIndex.value],
+          toLang: 'de',
+        );
         if (translated == null) {
           _showErrorSnackbar('error_not_found'.tr);
           return;
@@ -156,7 +175,13 @@ class LandingController extends GetxController {
 
   String _stripLeadingArticle(String input) {
     return input
-        .replaceFirst(RegExp(r'^(der|die|das|des|dem|den|ein|eine)\s+'), '')
+        .replaceFirst(
+          RegExp(
+            r'^(der|die|das|des|dem|den|ein|eine)\s+',
+            caseSensitive: false,
+          ),
+          '',
+        )
         .trim();
   }
 
@@ -173,14 +198,60 @@ class LandingController extends GetxController {
       }
       return entry.formatted;
     }
+    if (selectedTabIndex.value == 2) {
+      final isEnglishPlural =
+          !GermanDictionary.englishToGerman.containsKey(normalized);
+      if (isEnglishPlural && entry.plural != null) {
+        return entry.resolveMatchedForm(entry.plural!);
+      }
+      return entry.formatted;
+    }
     return entry.resolveMatchedForm(normalized, rawWithArticle: rawInput);
   }
 
-  GermanWordEntry? _lookupLocal(String normalized) {
-    if (selectedTabIndex.value == 1) {
+  GermanWordEntry? _lookupLocal(String normalized, {int? tabIndex}) {
+    final index = tabIndex ?? selectedTabIndex.value;
+    if (index == 1) {
       return GermanDictionary.findIndonesianNoun(normalized);
     }
+    if (index == 2) {
+      return GermanDictionary.findEnglishNoun(normalized);
+    }
     return GermanDictionary.findGermanNoun(normalized);
+  }
+
+  Future<String?> _translateInputOnSwitch({
+    required String rawInput,
+    required int fromIndex,
+    required int toIndex,
+  }) async {
+    var normalized = rawInput.toLowerCase();
+    if (fromIndex == 0) {
+      normalized = _stripLeadingArticle(normalized);
+    }
+
+    final localEntry = _lookupLocal(normalized, tabIndex: fromIndex);
+    if (localEntry != null) {
+      final localTranslated = GermanDictionary.findTranslationByGermanKey(
+        localEntry.word,
+        toIndex,
+      );
+      if (localTranslated != null) {
+        return localTranslated;
+      }
+    }
+
+    final translated = await _translateText(
+      rawInput,
+      fromLang: langCodes[fromIndex],
+      toLang: langCodes[toIndex],
+    );
+    if (translated == null) return null;
+
+    if (toIndex == 0) {
+      return _capitalizeGermanNoun(_stripLeadingArticle(translated));
+    }
+    return translated;
   }
 
   String _capitalizeGermanNoun(String word) {
@@ -188,9 +259,13 @@ class LandingController extends GetxController {
     return word[0].toUpperCase() + word.substring(1);
   }
 
-  Future<String?> _translateIndonesianToGerman(String text) async {
+  Future<String?> _translateText(
+    String text, {
+    required String fromLang,
+    required String toLang,
+  }) async {
     final url =
-        'https://api.mymemory.translated.net/get?q=${Uri.encodeComponent(text)}&langpair=id|de';
+        'https://api.mymemory.translated.net/get?q=${Uri.encodeComponent(text)}&langpair=$fromLang|$toLang';
     final response = await _client.get(url);
     if (!response.isOk || response.body is! Map) return null;
 

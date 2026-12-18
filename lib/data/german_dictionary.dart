@@ -202,6 +202,46 @@ class GermanDictionary {
     return null;
   }
 
+  static GermanWordEntry? findEnglishNoun(String normalized) {
+    final directKey = englishToGerman[normalized];
+    if (directKey != null) return germanNouns[directKey];
+
+    if (normalized.endsWith('ies') && normalized.length > 3) {
+      final yForm = '${normalized.substring(0, normalized.length - 3)}y';
+      final key = englishToGerman[yForm];
+      if (key != null) return germanNouns[key];
+    }
+    if (normalized.endsWith('es') && normalized.length > 2) {
+      final base = normalized.substring(0, normalized.length - 2);
+      final key = englishToGerman[base];
+      if (key != null) return germanNouns[key];
+    }
+    if (normalized.endsWith('s') && normalized.length > 1) {
+      final base = normalized.substring(0, normalized.length - 1);
+      final key = englishToGerman[base];
+      if (key != null) return germanNouns[key];
+    }
+    return null;
+  }
+
+  static String? findTranslationByGermanKey(String germanKey, int targetTab) {
+    final normalizedKey = germanKey.toLowerCase();
+    if (targetTab == 0) {
+      return germanNouns[normalizedKey]?.word;
+    }
+    if (targetTab == 1) {
+      for (final entry in indonesianToGerman.entries) {
+        if (entry.value == normalizedKey) return entry.key;
+      }
+    }
+    if (targetTab == 2) {
+      for (final entry in englishToGerman.entries) {
+        if (entry.value == normalizedKey) return entry.key;
+      }
+    }
+    return null;
+  }
+
   static const Map<String, GermanWordEntry> germanNouns = {
     'haus': GermanWordEntry(
       article: 'das',
@@ -745,5 +785,161 @@ class GermanDictionary {
     'minuman': 'drink',
     'festival': 'festival',
     'konser': 'konzert',
+  };
+
+  static const Map<String, String> englishToGerman = {
+    'house': 'haus',
+    'home': 'haus',
+    'table': 'tisch',
+    'chair': 'stuhl',
+    'book': 'buch',
+    'door': 'tür',
+    'window': 'fenster',
+    'room': 'zimmer',
+    'kitchen': 'küche',
+    'bed': 'bett',
+    'lamp': 'lampe',
+    'car': 'auto',
+    'bicycle': 'fahrrad',
+    'bike': 'fahrrad',
+    'train': 'zug',
+    'bus': 'bus',
+    'airplane': 'flugzeug',
+    'plane': 'flugzeug',
+    'street': 'straße',
+    'road': 'straße',
+    'city': 'stadt',
+    'village': 'dorf',
+    'country': 'land',
+    'school': 'schule',
+    'university': 'universität',
+    'teacher': 'lehrer',
+    'student': 'student',
+    'pupil': 'schüler',
+    'man': 'mann',
+    'woman': 'frau',
+    'child': 'kind',
+    'kid': 'kind',
+    'boy': 'junge',
+    'girl': 'mädchen',
+    'father': 'vater',
+    'mother': 'mutter',
+    'brother': 'bruder',
+    'sister': 'schwester',
+    'friend': 'freund',
+    'family': 'familie',
+    'dog': 'hund',
+    'cat': 'katze',
+    'bird': 'vogel',
+    'fish': 'fisch',
+    'horse': 'pferd',
+    'apple': 'apfel',
+    'banana': 'banane',
+    'bread': 'brot',
+    'water': 'wasser',
+    'coffee': 'kaffee',
+    'tea': 'tee',
+    'milk': 'milch',
+    'cheese': 'käse',
+    'meat': 'fleisch',
+    'rice': 'reis',
+    'egg': 'ei',
+    'sugar': 'zucker',
+    'salt': 'salz',
+    'sun': 'sonne',
+    'moon': 'mond',
+    'star': 'stern',
+    'sky': 'himmel',
+    'tree': 'baum',
+    'flower': 'blume',
+    'mountain': 'berg',
+    'sea': 'meer',
+    'ocean': 'meer',
+    'river': 'fluss',
+    'rain': 'regen',
+    'wind': 'wind',
+    'day': 'tag',
+    'night': 'nacht',
+    'morning': 'morgen',
+    'evening': 'abend',
+    'week': 'woche',
+    'month': 'monat',
+    'year': 'jahr',
+    'time': 'zeit',
+    'clock': 'uhr',
+    'watch': 'uhr',
+    'phone': 'handy',
+    'mobile': 'handy',
+    'computer': 'computer',
+    'key': 'schlüssel',
+    'bag': 'tasche',
+    'money': 'geld',
+    'work': 'arbeit',
+    'job': 'job',
+    'music': 'musik',
+    'picture': 'bild',
+    'word': 'wort',
+    'language': 'sprache',
+    'head': 'kopf',
+    'hand': 'hand',
+    'eye': 'auge',
+    'heart': 'herz',
+    'article': 'artikel',
+    'party': 'party',
+    'laptop': 'laptop',
+    'tablet': 'tablet',
+    'smartphone': 'smartphone',
+    'internet': 'internet',
+    'email': 'email',
+    'blog': 'blog',
+    'podcast': 'podcast',
+    'video': 'video',
+    'photo': 'foto',
+    'film': 'film',
+    'movie': 'film',
+    'ticket': 'ticket',
+    'hotel': 'hotel',
+    'restaurant': 'restaurant',
+    'supermarket': 'supermarkt',
+    'team': 'team',
+    'meeting': 'meeting',
+    'project': 'projekt',
+    'manager': 'manager',
+    'boss': 'boss',
+    'fan': 'fan',
+    'hobby': 'hobby',
+    'sport': 'sport',
+    'training': 'training',
+    'match': 'match',
+    'game': 'game',
+    'app': 'app',
+    'link': 'link',
+    'chat': 'chat',
+    'post': 'post',
+    'account': 'account',
+    'password': 'passwort',
+    'router': 'router',
+    'server': 'server',
+    'cloud': 'cloud',
+    'code': 'code',
+    'bug': 'bug',
+    'update': 'update',
+    'download': 'download',
+    'upload': 'upload',
+    'shop': 'shop',
+    'trend': 'trend',
+    'style': 'style',
+    'look': 'look',
+    'stress': 'stress',
+    'park': 'park',
+    'taxi': 'taxi',
+    'baby': 'baby',
+    'sandwich': 'sandwich',
+    'burger': 'burger',
+    'snack': 'snack',
+    'drink': 'drink',
+    'cocktail': 'cocktail',
+    'festival': 'festival',
+    'concert': 'konzert',
   };
 }

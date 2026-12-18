@@ -10,8 +10,9 @@ It also have a fallback backup to call [https://de.wiktionary.org/](https://de.w
 
 # Translation
 
-Currently support translation from Indonesia -> Deutsche.\
-Planning to add English -> Deutsche in the future.
+Currently support translation from:\
+Indonesia -> Deutsche\
+English -> Deutsche
 
 # About Me
 

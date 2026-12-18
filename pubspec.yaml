@@ -1,7 +1,7 @@
 name: dasdieder_artikel
 description: "DasDieDer Artikel ist eine App, die es ermöglicht, Artikel zu erstellen, zu bearbeiten und zu verwalten. Sie bietet eine benutzerfreundliche Oberfläche und verschiedene Funktionen, um den Arbeitsablauf zu optimieren."
 publish_to: 'none'
-version: 0.1.1+2
+version: 0.2.0+3
 
 environment:
   sdk: ^3.12.0
